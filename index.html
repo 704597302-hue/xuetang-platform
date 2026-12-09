@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能血糖管理平台 v2.0 · 支持自有数据</title>
+<style>
+:root{--bg:#0b1220;--card:#111c30;--card2:#0e1830;--border:#1e2d47;--txt:#e2e8f0;--sub:#7c8db0;--cyan:#22d3ee;--green:#34d399;--red:#f87171;--orange:#fbbf24}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 70% -10%,#13233f 0%,var(--bg) 55%);color:var(--txt);min-height:100vh;padding:18px 22px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.logo{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}}
+.badge{font-size:11px;color:var(--sub);border:1px solid var(--border);border-radius:20px;padding:3px 11px}
+.ctl{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+select,button{font-size:12.5px;color:var(--txt);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 13px;cursor:pointer;transition:.2s}
+button:hover{border-color:var(--cyan);color:var(--cyan)}
+button.primary{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#04222b;border:none;font-weight:700}
+button.primary:hover{filter:brightness(1.12);color:#04222b}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+.main{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.card h3{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.now{display:flex;align-items:center;gap:18px;margin-bottom:6px}
+.dial{position:relative;width:112px;height:112px;flex-shrink:0}
+.dial svg{transform:rotate(-90deg)}
+.dial .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .num b{font-size:28px;font-variant-numeric:tabular-nums}
+.dial .num span{font-size:10px;color:var(--sub)}
+.state{font-size:13px;font-weight:700;padding:5px 14px;border-radius:18px}
+.state.ok{color:var(--green);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35)}
+.state.hi{color:var(--red);background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);animation:blink .6s 3}
+.state.lo{color:var(--orange);background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);animation:blink .6s 3}
+@keyframes blink{50%{opacity:.35}}
+.meta{font-size:11.5px;color:var(--sub);line-height:1.9}.meta b{color:var(--cyan)}
+.side{display:flex;flex-direction:column;gap:14px}
+input[type=range]{width:100%;accent-color:var(--red);height:20px}
+.sl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin:-2px 0 8px}
+.sl b{color:var(--txt);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:10px;padding:9px 6px;text-align:center}
+.stat .k{font-size:10.5px;color:var(--sub)}.stat .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+.alarms{max-height:130px;overflow-y:auto;font-size:12px}
+.alarms .row{display:flex;gap:9px;padding:5px 2px;border-bottom:1px dashed var(--border)}
+.alarms .t{color:var(--sub);width:52px;font-variant-numeric:tabular-nums}
+.hi{color:var(--red);font-weight:700}.lo{color:var(--orange);font-weight:700}
+.empty{color:var(--sub);font-size:12px;padding:8px 0}
+.mode-tabs{display:flex;gap:6px;margin-bottom:10px}
+.mode-tabs span{flex:1;text-align:center;font-size:11.5px;padding:6px 0;border-radius:8px;border:1px solid var(--border);cursor:pointer;color:var(--sub)}
+.mode-tabs span.on{color:var(--cyan);border-color:var(--cyan);background:rgba(34,211,238,.08);font-weight:700}
+.inrow{display:flex;gap:6px;margin-bottom:8px}
+.inrow input{flex:1;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:8px;color:var(--txt);padding:7px 10px;font-size:12.5px;font-family:inherit}
+.inrow input:focus{outline:none;border-color:var(--cyan)}
+.udata{max-height:120px;overflow-y:auto;font-size:11.5px;font-variant-numeric:tabular-nums}
+.udata .row{display:flex;justify-content:space-between;padding:4px 6px;border-bottom:1px dashed var(--border)}
+.udata .x{cursor:pointer;color:var(--sub)}.udata .x:hover{color:var(--red)}
+textarea{width:100%;min-height:64px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:8px;color:var(--txt);padding:7px 10px;font-size:11.5px;font-family:Consolas,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--cyan)}
+.report{margin-top:14px;border:1px solid rgba(52,211,153,.4);background:linear-gradient(180deg,rgba(52,211,153,.07),transparent);border-radius:14px;padding:16px 18px;display:none;animation:rise .45s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.report.show{display:block}.report h3{color:var(--green);font-size:13px;margin-bottom:10px}
+.report pre{font-family:Consolas,monospace;font-size:13px;line-height:1.9;white-space:pre-wrap}
+.filebtn{display:inline-block;font-size:11.5px;padding:6px 12px;border:1px dashed var(--border);border-radius:8px;cursor:pointer;color:var(--sub)}
+.filebtn:hover{color:var(--cyan);border-color:var(--cyan)}
+.chain{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-family:Consolas,monospace}
+.chain span{background:rgba(0,0,0,.25);border:1px solid var(--border);padding:4px 9px;border-radius:6px;color:var(--cyan)}
+.chain i{color:var(--sub);align-self:center;font-style:normal}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="logo"><span class="pulse"></span>智能血糖管理平台 <span style="color:var(--cyan)">v2.0</span></div>
+  <span class="badge" id="badge">数据来源：模拟采集</span>
+  <div class="ctl">
+    <select id="patient"><option value="0">王奶奶</option><option value="1">张爷爷</option><option value="2">李阿姨</option></select>
+    <button id="btnPause">⏸ 暂停</button>
+    <button class="primary" id="btnReport">📋 生成报告</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h3><span>血糖曲线与分析</span><span style="color:var(--green)" id="liveTag">● LIVE</span></h3>
+    <div class="now">
+      <div class="dial">
+        <svg width="112" height="112">
+          <circle cx="56" cy="56" r="50" fill="none" stroke="#1c2b45" stroke-width="9"/>
+          <circle id="ring" cx="56" cy="56" r="50" fill="none" stroke="#34d399" stroke-width="9" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset .5s,stroke .3s"/>
+        </svg>
+        <div class="num"><b id="nowVal">--</b><span>mmol/L</span></div>
+      </div>
+      <div>
+        <span class="state ok" id="state">等待数据</span>
+        <div class="meta" style="margin-top:10px">数据点数 <b id="idx">0</b>　来源 <b id="src">模拟采集</b></div>
+      </div>
+    </div>
+    <svg id="chart" viewBox="0 0 660 240"></svg>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h3><span>📥 数据输入</span></h3>
+      <div class="mode-tabs">
+        <span class="on" data-m="sim">模拟采集</span><span data-m="manual">手动录入</span><span data-m="import">批量导入</span>
+      </div>
+      <div id="pane-sim" style="font-size:11.5px;color:var(--sub);line-height:1.8">自动每1.5秒生成一个模拟数据点（三餐高峰+噪声），无需任何操作。<br>切到其他模式可随时回来。</div>
+      <div id="pane-manual" style="display:none">
+        <div class="inrow">
+          <input id="inTime" placeholder="时间 如 08:00" style="flex:.9">
+          <input id="inVal" placeholder="血糖值 如 6.5" style="flex:.7">
+          <button id="btnAdd" style="flex:.5">添加</button>
+        </div>
+        <div class="udata" id="udata"><div class="empty">暂无数据 —— 录入后会立即分析</div></div>
+        <div style="margin-top:8px"><button class="danger" id="btnClear" style="width:100%">清空我的数据</button></div>
+      </div>
+      <div id="pane-import" style="display:none">
+        <textarea id="bulk" placeholder="每行一条：时间 血糖值（或 时间,血糖值）&#10;例：&#10;08:00 6.5&#10;10:30 7.8&#10;14:00 5.2"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <button id="btnBulk" style="flex:1">解析导入</button>
+          <label class="filebtn">选CSV文件<input type="file" id="fileIn" accept=".csv,.txt" style="display:none"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span>🎛 阈值（默认参数）</span></h3>
+      <div class="sl"><span>偏高 high</span><b id="highV">6.1</b></div>
+      <input type="range" id="high" min="5" max="9" step="0.1" value="6.1">
+      <div class="sl" style="margin-top:4px"><span>偏低 low</span><b id="lowV">3.9</b></div>
+      <input type="range" id="low" min="3" max="5.5" step="0.1" value="3.9">
+    </div>
+
+    <div class="card">
+      <h3><span>📊 分析结果</span></h3>
+      <div class="stats">
+        <div class="stat"><div class="k">平均</div><div class="v" id="sAvg" style="color:var(--cyan)">-</div></div>
+        <div class="stat"><div class="k">最高</div><div class="v" id="sMax">-</div></div>
+        <div class="stat"><div class="k">最低</div><div class="v" id="sMin">-</div></div>
+        <div class="stat"><div class="k">超标率</div><div class="v" id="sRate" style="color:var(--red)">-</div></div>
+      </div>
+      <h3 style="margin-top:12px"><span>🚨 预警记录</span><span id="aNum" style="color:var(--red)">0条</span></h3>
+      <div class="alarms" id="alarms"><div class="empty">暂无报警 ✓</div></div>
+    </div>
+
+    <div class="card">
+      <h3><span>⚙️ 函数链</span></h3>
+      <div class="chain"><span>collect()</span><i>→</i><span>alert(v,high=6.1)</span><i>→</i><span>analyze()</span><i>→</i><span>health_report() return</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="report" id="report"><h3>✓ 报告已生成（可截图存档 / 发送医生）</h3><pre id="rtext"></pre></div>
+
+<script>
+const P=[{n:'王奶奶',b:5.2,m:[[8,3],[13,2.2],[19,2.6]]},{n:'张爷爷',b:6.3,m:[[8,2.2],[13,1.8],[19,2]]},{n:'李阿姨',b:4.9,m:[[8,3.6],[13,3],[19,3.2]]}];
+let HIGH=6.1,LOW=3.9,idx=0,timer=null,cur=0,mode='sim',userData=[];
+const $=id=>document.getElementById(id);
+const YMIN=3,YMAX=10;
+function next(){const p=P[cur];let h=idx*5/60%24,v=p.b;p.m.forEach(([m,s])=>{const d=h-m;v+=s*Math.exp(-d*d/1.5)});v+=(Math.random()-.5)*.3;idx++;return{h,v:Math.round(v*10)/10,src:'sim'}}
+function judge(v){return v>HIGH?'HIGH':v<LOW?'LOW':'OK'}
+function activeData(){return mode==='sim'?simData:userData}
+let simData=[];
+const W=660,H=240,PL=40,PR=12,PT=16,PB=26;
+function X(h){return PL+(W-PL-PR)*h/24}
+function Y(v){return PT+(H-PT-PB)*(1-(v-YMIN)/(YMAX-YMIN))}
+function draw(){
+  const d=activeData();let g=`<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".3"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>`;
+  for(let y=3;y<=10;y++)g+=`<line x1="${PL}" y1="${Y(y)}" x2="${W-PR}" y2="${Y(y)}" stroke="#1c2b45"/>`;
+  for(let x=0;x<=24;x+=4)g+=`<text x="${X(x)}" y="${H-8}" font-size="10" fill="#5b6b8c" text-anchor="middle">${x}:00</text>`;
+  g+=`<rect x="${PL}" y="${Y(HIGH)}" width="${W-PL-PR}" height="${Y(LOW)-Y(HIGH)}" fill="#34d399" opacity=".07"/>`;
+  g+=`<line x1="${PL}" y1="${Y(HIGH)}" x2="${W-PR}" y2="${Y(HIGH)}" stroke="#f87171" stroke-dasharray="5,4"/>`;
+  g+=`<line x1="${PL}" y1="${Y(LOW)}" x2="${W-PR}" y2="${Y(LOW)}" stroke="#fbbf24" stroke-dasharray="5,4"/>`;
+  g+=`<text x="${PL+4}" y="${Y(HIGH)-5}" font-size="10" fill="#f87171">high=${HIGH.toFixed(1)}</text>`;
+  g+=`<text x="${PL+4}" y="${Y(LOW)+14}" font-size="10" fill="#fbbf24">low=${LOW.toFixed(1)}</text>`;
+  if(d.length>=2){
+    const line=d.map((p,i)=>(i?'L':'M')+X(p.h)+','+Y(p.v)).join('');
+    g+=`<path d="${line} L${X(d[d.length-1].h)},${H-PB} L${X(d[0].h)},${H-PB} Z" fill="url(#ag)"/>`;
+    g+=`<path d="${line}" fill="none" stroke="#22d3ee" stroke-width="2.2"/>`;
+  }
+  d.forEach(p=>{const j=judge(p.v),c=j==='HIGH'?'#f87171':j==='LOW'?'#fbbf24':'#34d399';
+    g+=`<circle cx="${X(p.h)}" cy="${Y(p.v)}" r="3.4" fill="${c}"/>`});
+  $('chart').innerHTML=g;
+}
+function renderAll(){
+  const d=activeData();
+  $('idx').textContent=d.length;
+  $('src').textContent=mode==='sim'?'模拟采集':'我的数据';
+  if(!d.length){['sAvg','sMax','sMin','sRate'].forEach(i=>$(i).textContent='-');draw();return}
+  const vs=d.map(p=>p.v);
+  const last=d[d.length-1],j=judge(last.v);
+  $('nowVal').textContent=last.v;
+  const ratio=Math.min(1,Math.max(0,(last.v-YMIN)/(YMAX-YMIN)));
+  $('ring').style.strokeDashoffset=314-314*ratio;
+  $('ring').style.stroke=j==='OK'?'#34d399':j==='HIGH'?'#f87171':'#fbbf24';
+  const s=$('state');s.className='state '+(j==='OK'?'ok':j==='HIGH'?'hi':'lo');
+  s.textContent=j==='OK'?'✓ 正常':j==='HIGH'?'▲ 偏高!':'▼ 偏低!';
+  const bad=vs.filter(v=>v>HIGH||v<LOW).length;
+  $('sAvg').textContent=(vs.reduce((a,b)=>a+b)/vs.length).toFixed(2);
+  $('sMax').textContent=Math.max(...vs);$('sMin').textContent=Math.min(...vs);
+  $('sRate').textContent=Math.round(bad/vs.length*100)+'%';
+  const al=d.filter(p=>judge(p.v)!=='OK');
+  $('aNum').textContent=al.length+'条';
+  $('alarms').innerHTML=al.length?al.slice(-16).reverse().map(p=>{
+    const hh=Math.floor(p.h),mm=Math.round((p.h%1)*60),j2=judge(p.v);
+    return `<div class="row"><span class="t">${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}</span><span class="${j2==='HIGH'?'hi':'lo'}">${j2==='HIGH'?'▲ 偏高':'▼ 偏低'}</span><span>${p.v}</span></div>`}).join('')
+    :'<div class="empty">暂无报警 ✓</div>';
+  draw();
+}
+function tick(){if(mode!=='sim')return;simData.push(next());renderAll()}
+// 模式切换
+document.querySelectorAll('.mode-tabs span').forEach(el=>{
+  el.onclick=()=>{
+    document.querySelectorAll('.mode-tabs span').forEach(e=>e.classList.remove('on'));
+    el.classList.add('on');mode=el.dataset.m;
+    ['sim','manual','import'].forEach(m=>$('pane-'+m).style.display=m===mode?'block':'none');
+    $('badge').textContent='数据来源：'+({sim:'模拟采集',manual:'手动录入',import:'批量导入'}[mode]);
+    renderAll();
+  }});
+// 手动录入
+$('btnAdd').onclick=()=>{
+  const tv=$('inTime').value.trim(),vv=parseFloat($('inVal').value);
+  if(!tv||isNaN(vv)){alert('请输入有效的时间和血糖值');return}
+  const m=tv.match(/^(\d{1,2}):(\d{2})$/);
+  const h=m?+m[1]+ +m[2]/60:parseFloat(tv);
+  if(h<0||h>24||vv<1||vv>30){alert('时间需在0-24小时，血糖值需合理');return}
+  userData.push({h:Math.round(h*100)/100,v:vv,src:'user'});
+  userData.sort((a,b)=>a.h-b.h);
+  $('inTime').value='';$('inVal').value='';
+  renderUdata();if(mode==='manual')renderAll();
+};
+function renderUdata(){
+  $('udata').innerHTML=userData.length?userData.map((p,i)=>
+    `<div class="row"><span>${String(Math.floor(p.h)).padStart(2,'0')}:${String(Math.round((p.h%1)*60)).padStart(2,'0')}</span><span>${p.v} mmol/L</span><span class="x" data-i="${i}">✕</span></div>`).join('')
+    :'<div class="empty">暂无数据 —— 录入后会立即分析</div>';
+  document.querySelectorAll('.udata .x').forEach(el=>el.onclick=()=>{userData.splice(+el.dataset.i,1);renderUdata();renderAll()});
+}
+$('btnClear').onclick=()=>{userData=[];renderUdata();renderAll()};
+// 批量导入
+function parseLines(text){
+  let n=0;
+  text.split('\n').forEach(line=>{
+    line=line.trim();if(!line)return;
+    const parts=line.split(/[\s,;，]+/);
+    let h=null,v=null;
+    if(parts.length>=2){const m=parts[0].match(/^(\d{1,2}):(\d{2})$/);
+      h=m?+m[1]+ +m[2]/60:parseFloat(parts[0]);v=parseFloat(parts[1]);}
+    else{v=parseFloat(parts[0]);if(!isNaN(v))h=userData.length*5/60;}
+    if(h!==null&&!isNaN(h)&&!isNaN(v)&&v>0&&v<30){userData.push({h:Math.round(h*100)/100,v,src:'user'});n++}
+  });
+  userData.sort((a,b)=>a.h-b.h);return n;
+}
+$('btnBulk').onclick=()=>{
+  const n=parseLines($('bulk').value);
+  alert(n?('成功导入 '+n+' 条数据，已按时间排序并分析'):'没有解析到有效数据\n格式：每行「时间 血糖值」，如 08:00 6.5');
+  if(n){$('bulk').value='';renderUdata();renderAll()}
+};
+$('fileIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{const n=parseLines(String(rd.result));
+    alert(n?('文件导入成功：'+n+' 条数据'):'文件中没有可解析的数据');renderUdata();renderAll()};
+  rd.readAsText(f);
+};
+// 阈值/患者/暂停
+$('high').oninput=e=>{HIGH=+e.target.value;$('highV').textContent=HIGH.toFixed(1);renderAll()};
+$('low').oninput=e=>{LOW=+e.target.value;$('lowV').textContent=LOW.toFixed(1);renderAll()};
+$('patient').onchange=e=>{cur=+e.target.value;simData=[];idx=0;renderAll()};
+$('btnPause').onclick=function(){timer?(clearInterval(timer),timer=null,this.textContent='▶ 继续',$('liveTag').style.color='var(--sub)'):(timer=setInterval(tick,1500),this.textContent='⏸ 暂停',$('liveTag').style.color='var(--green)')};
+// 报告
+$('btnReport').onclick=()=>{
+  const d=activeData();if(!d.length){alert('还没有数据');return}
+  const vs=d.map(p=>p.v),avg=vs.reduce((a,b)=>a+b)/vs.length;
+  const hi=vs.filter(v=>v>HIGH).length,lo=vs.filter(v=>v<LOW).length;
+  const c=avg>HIGH?'偏高,建议复诊':avg<LOW?'偏低,立即补糖':'正常,保持现状';
+  const src=mode==='sim'?'模拟数据':'用户录入数据';
+  $('rtext').textContent=
+`==============================
+      血糖监测报告（${src}）
+==============================
+数据点数: ${vs.length} 个
+平均血糖: ${avg.toFixed(2)} mmol/L
+最高/最低: ${Math.max(...vs)} / ${Math.min(...vs)}
+报警统计: 偏高 ${hi} 次 / 偏低 ${lo} 次
+综合结论: ${c}
+==============================
+由 health_report() 生成 · return 交付`;
+  $('report').className='report show';
+};
+renderUdata();renderAll();timer=setInterval(tick,1500);
+</script>
+</body>
+</html>
